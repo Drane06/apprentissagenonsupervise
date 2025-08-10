@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Laboratoire d'IA — Apprentissage non supervisé</title>
+  <meta name="color-scheme" content="dark light" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Ajoutez ce style pour la classe experimentation */
+    .experimentation { font-size: 12px; }
+
+    /* =============================
+       Design system & thèmes
+       ============================= */
+    :root{
+      --bg: #0a0f14;
+      --bg-2:#0f141a;
+      --panel:#0e151d;
+      --panel-2:#0b1219;
+      --text:#e6edf3;
+      --muted:#9fb0c3;
+      --border:#1b2836;
+      --brand:#7bb4ff;
+      --brand-2:#45d685;
+      --accent:#ffd479;
+      --error:#ff6b6b;
+      --ok:#2fd176;
+      --shadow: 0 10px 35px rgba(0,0,0,.35);
+      --r-lg:16px; --r-md:12px; --r-sm:10px;
+      --glass: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    }
+    [data-theme="light"]{
+      --bg:#f6f7fa;
+      --bg-2:#eef2f7;
+      --panel:#ffffff;
+      --panel-2:#f9fbfe;
+      --text:#101828;
+      --muted:#667085;
+      --border:#d0d7e2;
+      --shadow: 0 8px 28px rgba(16,24,40,.08);
+    }
+
+    /* Reset & racine */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at -10% -10%, #1a2d41aa 0%, transparent 60%),
+        radial-gradient(1100px 620px at 120% 10%, #1c3a2faa 0%, transparent 60%),
+        linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 100%);
+      line-height:1.6;
+      -webkit-font-smoothing:antialiased;
+      min-height: 100vh;
+    }
+
+    /* ===== En-tête ===== */
+    .header{ }
+    .sidebar{ backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: var(--glass); border-bottom:1px solid var(--border); }
+    .ide{ max-width:1200px; margin:auto; display:flex; align-items:center; gap:10px; padding:6px 18px; min-height:44px; }
+    .dots{display:flex;gap:8px}
+    .dot{width:10px;height:10px;border-radius:50%}
+    .dot.red{background:#ff5f57}
+    .dot.yellow{background:#febc2e}
+    .dot.green{background:#28c840}
+    .tabbar{ display:flex; gap:6px; flex:1; overflow:auto; }
+    .tab{ display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--border); border-radius:10px; background:var(--panel-2); white-space: nowrap; font-size: 14px; }
+    .tab.active{ outline:1px solid #3a79ff33; background:linear-gradient(180deg,#101a27,#0c141f); }
+    .right{ display:flex; gap:8px; align-items: center; }
+    .switch{ appearance:none; position:relative; width:54px; height:30px; border:1px solid var(--border); border-radius:999px; background:var(--panel-2); cursor:pointer; }
+    .switch::after{ content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:linear-gradient(180deg,#182536,#0f1a28); transition:transform .2s ease; }
+    .switch:checked::after{ transform:translateX(24px); }
+    .kbd{ font-family:"JetBrains Mono", monospace; font-size:12px; border:1px solid var(--border); background:var(--panel-2); padding:6px 8px; border-radius:8px; }
+
+    .edu-banner{ backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: var(--glass); border-bottom:1px solid var(--border); }
+    .edu{ max-width:1200px; margin:auto; padding:10px 18px; display:grid; gap:10px; grid-template-columns:1fr 1fr 1fr; }
+    @media (max-width: 1100px){ .edu{grid-template-columns:1fr} }
+    .edu .block{ border:1px solid var(--border); border-radius:10px; background:var(--panel); box-shadow:var(--shadow); padding:10px; }
+    .edu h2{ margin:0 0 4px 0; font-size:13px; letter-spacing:.4px; }
+    .edu ul{ margin:4px 0 0 16px; font-size: 13px; }
+    .edu ul li{ margin-bottom: 2px; }
+    .edu .hint{ color:var(--muted); font-size:12px; }
+
+    /* ===== Layout principal ===== */
+    .wrapper{ max-width:1200px; margin:auto; padding:18px; }
+    .grid{ display:grid; grid-template-columns:240px 1fr 360px; gap:18px; }
+    @media (max-width: 1100px){ .grid{ grid-template-columns:1fr; } }
+
+    /* Sidebar */
+    .side{ background:var(--panel); border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow); overflow:hidden; height: fit-content; }
+    .side-hd{ display:flex; align-items:center; justify-content:space-between; padding:14px; border-bottom:1px solid var(--border); }
+    .side-hd h2{ margin:0; font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
+    .files{padding:12px}
+    .file{ display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--panel-2); margin-bottom:8px; }
+    .file .name{ font-family:"JetBrains Mono", monospace; font-size:13px; }
+
+    .panel{ border:1px solid var(--border); border-radius:12px; background:var(--panel-2); padding:14px; }
+    .panel h3{ margin:0 0 10px 0; color:var(--muted); text-transform:uppercase; font-size:12px; letter-spacing:.6px; }
+
+    /* Carte application */
+    .card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow); overflow:hidden; }
+    .card-hd{ display:flex; align-items:center; justify-content:space-between; padding:16px; border-bottom:1px solid var(--border); flex-wrap: wrap; gap: 12px; }
+    .card-hd .title{ display:flex; align-items:center; gap:10px; }
+    .badge{ font-family:"JetBrains Mono",monospace; font-size:12px; border:1px solid var(--border); background:var(--panel-2); padding:6px 10px; border-radius:999px; }
+    .card-bd{padding:18px}
+
+    .tool{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .segmented{ display:flex; gap:6px; border:1px solid var(--border); border-radius:999px; background:var(--panel-2); padding:4px; }
+    .segmented button{ appearance:none; border:0; padding:10px 14px; border-radius:999px; color:var(--text); background:transparent; cursor:pointer; font-weight:600; font-size: 14px; }
+    .segmented button[aria-pressed="true"]{ background:linear-gradient(180deg,#142031,#0f1926); outline:1px solid #3a79ff33; }
+
+    .btn{ appearance:none; border:1px solid var(--border); background:linear-gradient(180deg,#132335,#0d1a28); color:var(--text); padding:10px 14px; border-radius:10px; font-weight:600; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease; font-size: 14px; }
+    .btn:hover{ transform:translateY(-1px); box-shadow:0 8px 18px rgba(0,0,0,.28); }
+    .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+    .btn.primary{ background:linear-gradient(180deg,#1f3b58,#12273c); }
+    .btn.success{ background:linear-gradient(180deg,#143a26,#0f291b); }
+
+    .data{ display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+    @media (max-width:900px){ .data{grid-template-columns:1fr} }
+
+    .data-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(62px,1fr)); gap:12px; }
+    .chip{ height:62px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid var(--border); background:linear-gradient(180deg,#0e151e,#0b1118); box-shadow:0 1px 0 rgba(255,255,255,.02) inset, 0 8px 18px rgba(0,0,0,.25); font-size:28px; transition:transform .18s ease, box-shadow .18s ease; cursor: pointer; }
+    .chip:hover{ transform:translateY(-2px); box-shadow:0 10px 22px rgba(0,0,0,.35); }
+
+    .groups{ display:grid; gap:12px; }
+    .group{ border:1px dashed #304355; border-radius:12px; background:linear-gradient(180deg,#0e141b,#0a1016); padding:12px; }
+    .group.has-items{ border-color:#2e8f5a; background:linear-gradient(180deg,#0f1712,#0b120e); }
+    .group .items{ display:grid; grid-template-columns: repeat(auto-fill, minmax(52px,1fr)); gap:10px; }
+
+    .progress{ height:10px; border:1px solid var(--border); background:#0a1219; border-radius:999px; overflow:hidden; margin: 12px 0; }
+    .bar{ height:100%; width:0; background:linear-gradient(90deg,var(--brand), var(--brand-2), var(--accent)); transition:width .45s ease; }
+
+    .ai-thought{ font-style:italic; color:#9ec9ff; background:#0f1a25; border:1px solid #213449; padding:12px 14px; border-radius:10px; }
+
+    /* Console (droite) */
+    .console{ background:var(--panel); border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow); overflow:hidden; height: fit-content; }
+    .console-hd{ display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--border); }
+    .console-hd .title{ display:flex; align-items:center; gap:10px; }
+    .screen{ padding:14px; background:#081018; max-height: 400px; overflow-y: auto; display: flex; flex-direction: column-reverse; }
+    .log{ font-family:"JetBrains Mono", monospace; font-size:13px; line-height:1.55; color:#cbe3ff; white-space:pre-wrap; }
+    .log .ok{color:var(--ok)}
+    .log .warn{color:var(--accent)}
+    .log .err{color:var(--error)}
+
+    /* ===== Responsiveness (corrigé) ===== */
+    @media (max-width: 768px) {
+      .wrapper { padding: 12px; }
+      .ide { padding: 4px 12px; gap: 6px; min-height: 36px; }
+      .edu { padding: 8px 12px; gap: 8px; }
+      .edu .block { padding: 8px; }
+      .edu h2 { font-size: 12px; }
+      .edu ul { font-size: 12px; margin-left: 14px; }
+      .right .kbd { display: none; }
+      .tabbar { display: none; }
+      .card-hd { flex-direction: column; align-items: stretch; padding: 12px; }
+      .tool { justify-content: center; }
+      .data-grid { grid-template-columns: repeat(auto-fill, minmax(50px,1fr)); gap: 8px; }
+      .chip { height: 50px; font-size: 24px; }
+      .group .items { grid-template-columns: repeat(auto-fill, minmax(40px,1fr)); gap: 8px; }
+      .group .items .chip { height: 40px; font-size: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .chip,.btn{transition:none}
+      .bar{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <!-- En-tête -->
+  <div class="header" role="banner">
+    <!-- Barre IDE -->
+    <div class="sidebar">
+      <div class="ide">
+        <div class="dots" aria-hidden="true">
+          <div class="dot red"></div>
+          <div class="dot yellow"></div>
+          <div class="dot green"></div>
+        </div>
+        <div class="tabbar" role="tablist" aria-label="Onglets"></div>
+        <div class="right">
+          <label class="kbd" title="Raccourci">mode clair mode sombre</label>
+          <input id="themeSwitch" type="checkbox" class="switch" aria-label="Basculer thème clair/sombre" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Bandeau pédagogique -->
+    <div class="edu-banner">
+      <div class="edu">
+        <div class="block">
+          <h2>🎯 Mission de Classification Automatique</h2>
+          <div class="hint"><strong>Votre mission :</strong> Découvrez comment un ordinateur peut trouver tout seul des groupes cachés dans un mélange d'éléments.</div>
+          <div class="hint"><strong>Le but :</strong> Comprendre l'apprentissage <em>non supervisé</em> sans étiquettes.</div>
+        </div>
+        <div class="block">
+          <h2>🧭 Les 4 phases</h2>
+          <ul>
+            <li>🧬 <strong>Phase 1</strong> : Placement aléatoire</li>
+            <li>🔍 <strong>Phase 2</strong> : Recherche de similarités</li>
+            <li>⚡ <strong>Phase 3</strong> : Affinement des groupes</li>
+            <li>✅ <strong>Phase 4</strong> : Solution stable</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h2>💡 Résultats & 🌍 Applications</h2>
+          <ul>
+            <li>✨ Découvrir des motifs cachés</li>
+            <li>🎯 Grouper automatiquement des éléments similaires</li>
+            <li>🔍 Trouver des relations sans supervision humaine</li>
+            <li>📊 Organiser de grandes quantités d'informations</li>
+          </ul>
+          <div class="hint">Exemples : ADN, données expérimentales, santé, galaxies, systèmes d'IA.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corps principal -->
+  <div class="wrapper">
+    <div class="grid">
+      <!-- Colonne gauche : fichiers + PHASES -->
+      <aside class="side" aria-label="Navigation projet">
+        <div class="side-hd">
+          <h2>Projet</h2>
+          <span class="badge">non-supervisé</span>
+        </div>
+        <div class="files">
+          <div class="file"><span>📁</span><span class="name">/datasets</span></div>
+          <div class="file"><span>📄</span><span class="name">animals.json</span></div>
+          <div class="file"><span>📄</span><span class="name">fruits.json</span></div>
+          <div class="file"><span>⚙️</span><span class="name">cluster-engine.js</span></div>
+        </div>
+        <!-- Suivi des phases déplacé ici -->
+        <div class="panel experimentation" style="margin:12px">
+          <h3>Phases d'apprentissage</h3>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="bar" id="progressBar"></div>
+          </div>
+          <div id="resultText" class="ai-thought">Cliquez sur « C'est parti ! » pour voir l'ordinateur apprendre.</div>
+        </div>
+      </aside>
+
+      <!-- Colonne centre : application web -->
+      <main class="card" aria-label="Laboratoire interactif">
+        <div class="card-hd">
+          <div class="title">
+            <strong>Laboratoire d'IA</strong>
+            <span class="badge" id="datasetBadge" aria-live="polite">jeu : animaux</span>
+          </div>
+          <div class="tool">
+            <div class="segmented" role="tablist" aria-label="Jeu de données">
+              <button id="animalsBtn" role="tab" aria-pressed="true">🐾 Animaux</button>
+              <button id="fruitsBtn" role="tab" aria-pressed="false">🍎 Fruits</button>
+            </div>
+            <button id="shuffleBtn" class="btn" title="Mélanger (S)">🔀 Mélanger</button>
+            <button id="analyzeBtn" class="btn primary" title="Lancer (Entrée)">🚀 C'est parti !</button>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="data">
+            <section class="panel">
+              <h3 id="dataTitle">Éléments mélangés</h3>
+              <div id="dataGrid" class="data-grid" aria-live="polite"></div>
+            </section>
+            <section class="panel">
+              <h3>Groupes trouvés par l'ordinateur</h3>
+              <div class="groups">
+                <div class="group" id="group1">
+                  <div style="margin:6px 0 10px 0;opacity:.7">Groupe 1 : l'ordinateur réfléchit…</div>
+                  <div class="items"></div>
+                </div>
+                <div class="group" id="group2">
+                  <div style="margin:6px 0 10px 0;opacity:.7">Groupe 2 : l'ordinateur réfléchit…</div>
+                  <div class="items"></div>
+                </div>
+                <div class="group" id="group3">
+                  <div style="margin:6px 0 10px 0;opacity:.7">Groupe 3 : l'ordinateur réfléchit…</div>
+                  <div class="items"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <!-- Colonne droite : console développeur IA -->
+      <aside class="console" aria-label="Console d'exécution">
+        <div class="console-hd">
+          <div class="title"><strong>Console IA</strong></div>
+          <span class="badge" id="statusBadge">prêt à démarrer</span>
+        </div>
+        <div class="screen">
+          <div id="console" class="log" aria-live="polite">
+            <div>$ ready</div>
+            <div>— Appuyez sur Entrée pour lancer ou S pour mélanger</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+    // ====== Diagnostique automatique ======
+    const bootErrors = [];
+    window.onerror = function(message, source, lineno, colno){
+      try{ log(`[JS] ${message} @${lineno}:${colno}`, 'err'); }catch{ bootErrors.push(String(message)); }
+    };
+    (function(){ const _cerr = console.error; console.error = function(...args){ try{ log(args.join(' '), 'err'); }catch{}; _cerr.apply(console, args); }; })();
+
+    // Force le thème sombre au chargement de la page
+    document.documentElement.setAttribute('data-theme', 'dark');
+
+    // ===== Données =====
+    const datasets = {
+      animals: {
+        data: [
+          { emoji: '🐕', category: 'domestique', name: 'Chien' },
+          { emoji: '🐱', category: 'domestique', name: 'Chat' },
+          { emoji: '🐹', category: 'domestique', name: 'Hamster' },
+          { emoji: '🦁', category: 'sauvage', name: 'Lion' },
+          { emoji: '🐯', category: 'sauvage', name: 'Tigre' },
+          { emoji: '🐻', category: 'sauvage', name: 'Ours' },
+          { emoji: '🐸', category: 'aquatique', name: 'Grenouille' },
+          { emoji: '🐢', category: 'aquatique', name: 'Tortue' },
+          { emoji: '🦎', category: 'aquatique', name: 'Lézard' }
+        ],
+        categoryNames: {
+          domestique: 'Animaux domestiques',
+          sauvage: 'Animaux sauvages',
+          aquatique: 'Animaux à sang froid'
+        },
+        categoryColors: {
+          domestique: '#6d86ff',
+          sauvage: '#7bb4ff',
+          aquatique: '#45d685'
+        },
+        title: 'Animaux mélangés'
+      },
+      fruits: {
+        data: [
+          { emoji: '🍎', category: 'rouge', name: 'Pomme' },
+          { emoji: '🍓', category: 'rouge', name: 'Fraise' },
+          { emoji: '🍒', category: 'rouge', name: 'Cerise' },
+          { emoji: '🥭', category: 'tropical', name: 'Mangue' },
+          { emoji: '🍍', category: 'tropical', name: 'Ananas' },
+          { emoji: '🥥', category: 'tropical', name: 'Noix de coco' },
+          { emoji: '🍊', category: 'agrume', name: 'Orange' },
+          { emoji: '🍋', category: 'agrume', name: 'Citron' },
+          { emoji: '🍌', category: 'agrume', name: 'Banane' }
+        ],
+        categoryNames: {
+          rouge: 'Fruits rouges',
+          tropical: 'Fruits tropicaux',
+          agrume: 'Fruits jaunes'
+        },
+        categoryColors: {
+          rouge: '#f07b7b',
+          tropical: '#ffb454',
+          agrume: '#e6c14a'
+        },
+        title: 'Fruits mélangés'
+      }
+    };
+
+    // ===== État =====
+    let current = 'animals';
+    let currentData = datasets[current].data;
+    let names = datasets[current].categoryNames;
+    let colors = datasets[current].categoryColors;
+    let shuffled = [...currentData];
+    let analyzed = false;
+    let isRunning = false;
+
+    // ===== Helpers =====
+    const $ = (s, r = document) => r.querySelector(s);
+    const stamp = () => new Date().toLocaleTimeString();
+
+    // Console en DIV (corrigée)
+    function log(txt, level = ''){
+      const node = $('#console');
+      if(!node){ bootErrors.push('Console manquante'); return; }
+      const line = document.createElement('div');
+      if (level) line.classList.add(level);
+      line.textContent = `[${stamp()}] ${txt}`;
+      node.appendChild(line);
+      node.parentElement.scrollTop = node.parentElement.scrollHeight;
+    }
+
+    const shuffle = (arr) => { const a = [...arr]; for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+    const groupByCategory = (list) => {
+      const map = {}; Object.keys(names).forEach(k => map[k]=[]);
+      list.forEach(item => { if(map[item.category]) map[item.category].push(item); });
+      return map;
+    };
+
+    // ===== UI =====
+    function paintPool(){
+      const grid = $('#dataGrid'); if(!grid){ log('dataGrid introuvable','err'); return; }
+      grid.innerHTML = '';
+      shuffled.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'chip';
+        div.textContent = item.emoji;
+        div.title = item.name;
+        if (analyzed){ div.style.background = colors[item.category]; div.style.borderColor='transparent'; }
+        grid.appendChild(div);
+      });
+    }
+
+    function renderGroups(groups, step){
+      groups.forEach((group, index) => {
+        const box = document.getElementById(`group${index+1}`); if(!box) return;
+        const title = box.querySelector('div');
+        const items = box.querySelector('.items'); if(!items) return;
+        items.innerHTML = '';
+        const cats = Object.keys(names);
+        if(step < 4){ title.textContent = `Groupe ${index+1} (tentative ${step})`; box.classList.remove('has-items'); }
+        else { title.textContent = `Groupe ${index+1} : ${names[cats[index]]}`; box.classList.add('has-items'); }
+        (group||[]).filter(Boolean).forEach(item => {
+          const div = document.createElement('div'); div.className='chip'; div.textContent=item.emoji; div.title=item.name;
+          if(step===4){ div.style.background = colors[item.category]; div.style.borderColor='transparent'; } else { div.style.borderStyle='dashed'; }
+          items.appendChild(div);
+        });
+      });
+    }
+
+    function setButtonsDisabled(disabled){
+      const sb = $('#shuffleBtn'), ab = $('#analyzeBtn');
+      if(sb) sb.disabled = disabled; if(ab) ab.disabled = disabled;
+    }
+
+    function switchDataset(key){
+      if(isRunning) return;
+      if(!datasets[key]){ log('Dataset inconnu: '+key,'err'); return; }
+      current = key;
+      currentData = datasets[current].data; names = datasets[current].categoryNames; colors = datasets[current].categoryColors;
+      const dt = $('#dataTitle'), db = $('#datasetBadge');
+      if(dt) dt.textContent = datasets[current].title;
+      if(db) db.textContent = 'jeu : ' + (current === 'animals' ? 'animaux' : 'fruits');
+      reset();
+      $('#animalsBtn')?.setAttribute('aria-pressed', String(current==='animals'));
+      $('#fruitsBtn')?.setAttribute('aria-pressed', String(current==='fruits'));
+      log(`dataset → ${current}`);
+    }
+
+    function think(msg){
+      const zone = $('#resultText'); if(!zone){ log('resultText introuvable','err'); return; }
+      zone.innerHTML = `<div class="ai-thought">${msg}</div>`;
+      log(msg.replace(/<[^>]*>/g, ''));
+    }
+
+    function start(){
+      if(isRunning) return;
+      isRunning = true;
+      setButtonsDisabled(true);
+      analyzed = false;
+      const bar = $('.bar');
+      if(bar){
+        bar.style.width='0%';
+        bar.parentElement.setAttribute('aria-valuenow','0');
+      }
+      const st = $('#statusBadge');
+      if(st) st.textContent='running';
+      think('🤔 Départ : placement initial aléatoire…');
+      const consoleNode = $('#console');
+      if(consoleNode) consoleNode.innerHTML = ''; // Efface la console
+      setTimeout(() => iterate(1), 300);
+    }
+
+    function iterate(step){
+      const max=4;
+      const pct = Math.round((step/max)*100);
+      const bar = $('.bar');
+      if(bar){
+        bar.style.width=pct+'%';
+        bar.parentElement.setAttribute('aria-valuenow', String(pct));
+      }
+      const cats = Object.keys(names);
+      const by = groupByCategory(shuffled);
+      let groups = [];
+      if(step===1){
+        groups = [[],[],[]];
+        shuffled.forEach((item,i)=>groups[i%3].push(item));
+        log('init → placement aléatoire','warn');
+        think('🔍 Phase 1 : Placement aléatoire des éléments dans 3 groupes...');
+        log('ℹ️ Phase 1 = départ sans étiquettes : on répartit au hasard.');
+        log('🎯 Objectif : avoir un point de départ pour comparer les ressemblances plus tard.');
+      } else if(step===2){
+        groups = [
+          [by[cats[0]][0], by[cats[1]][0]].filter(Boolean),
+          [by[cats[0]][1], by[cats[2]][0], by[cats[2]][1]].filter(Boolean),
+          [by[cats[0]][2], by[cats[1]][1], by[cats[1]][2], by[cats[2]][2]].filter(Boolean)
+        ];
+        log('step 2 → rapprochements par similarité');
+        think('⚡ Phase 2 : L\'ordinateur détecte des similarités et commence à regrouper...');
+        log('ℹ️ Phase 2 = on regroupe ce qui se ressemble.');
+        log('🧠 Dans cette démo, la « ressemblance » = même catégorie (ex. domestique / sauvage / aquatique).');
+      } else if(step===3){
+        groups = [ by[cats[0]].slice(), [...by[cats[1]], by[cats[2]][0]].filter(Boolean), by[cats[2]].slice(1) ];
+        log('step 3 → ajustements finaux');
+        think('🎯 Phase 3 : Affinement des groupes et correction des erreurs...');
+        log('ℹ️ Phase 3 = on corrige les erreurs en déplaçant certains éléments.');
+        log('📉 But : rendre chaque groupe plus cohérent que le précédent.');
+      } else {
+        groups = [ by[cats[0]], by[cats[1]], by[cats[2]] ];
+        log('✔️ solution stable obtenue','ok');
+        think('✅ Phase 4 : Classification optimale trouvée !');
+        log('✅ Phase 4 = plus aucun déplacement n’améliore le résultat.');
+        log('📌 Résumé : chaque groupe correspond maintenant à une catégorie découverte.');
+      }
+      renderGroups(groups, step);
+      if(step < 4) setTimeout(() => iterate(step+1), 900); else setTimeout(showFinal, 500);
+    }
+
+    function showFinal(){
+      analyzed = true;
+      paintPool();
+      const st = $('#statusBadge');
+      if(st) st.textContent='done';
+      isRunning = false;
+      setButtonsDisabled(false);
+      const cats = Object.keys(names);
+      const groups = {};
+      cats.forEach(c => groups[c] = shuffled.filter(a => a.category === c));
+      const lines = cats.map((c,i)=>`<strong>Groupe ${i+1}</strong> : ${names[c]} — ${groups[c].map(x=>x.name).join(', ')}`).join('<br>');
+      const zone = $('#resultText');
+      if(zone) zone.innerHTML = `✅ <strong>Expérimentation réussie</strong><br>${lines}<br><br><button class="btn success" id="againBtn">🔄 Nouvelle expérience</button>`;
+      $('#againBtn')?.addEventListener('click', reset);
+      log('résumé imprimé à l\'écran');
+    }
+
+    function reset(){
+      analyzed=false;
+      isRunning=false;
+      setButtonsDisabled(false);
+      shuffled = shuffle(currentData);
+      ['group1','group2','group3'].forEach((id,idx)=>{
+        const box=document.getElementById(id);
+        if(!box) return;
+        box.classList.remove('has-items');
+        const d=box.querySelector('div');
+        if(d) d.textContent=`Groupe ${idx+1} : l'ordinateur réfléchit…`;
+        const it=box.querySelector('.items');
+        if(it) it.innerHTML='';
+      });
+      const zone = $('#resultText');
+      if(zone) zone.innerHTML = '<div class="ai-thought">Cliquez sur « C\'est parti ! » pour voir l\'ordinateur apprendre.</div>';
+      const bar=$('.bar');
+      if(bar){
+        bar.style.width='0%';
+        bar.parentElement.setAttribute('aria-valuenow','0');
+      }
+      const st=$('#statusBadge');
+      if(st) st.textContent='idle';
+      const consoleNode = $('#console');
+      if(consoleNode) consoleNode.innerHTML = ''; // Efface la console
+      paintPool();
+      log('reset');
+    }
+
+    // ===== Événements =====
+    document.addEventListener('DOMContentLoaded', () => {
+      $('#animalsBtn')?.addEventListener('click', () => switchDataset('animals'));
+      $('#fruitsBtn')?.addEventListener('click', () => switchDataset('fruits'));
+      $('#shuffleBtn')?.addEventListener('click', () => {
+        if(!analyzed && !isRunning){
+          shuffled = shuffle(currentData);
+          paintPool();
+          log('shuffle');
+        }
+      });
+      $('#analyzeBtn')?.addEventListener('click', start);
+
+      // Raccourcis clavier
+      document.addEventListener('keydown', (e) => {
+        const k = e.key?.toLowerCase?.() || '';
+        if (k === 's'){
+          e.preventDefault();
+          if(!analyzed && !isRunning){
+            shuffled = shuffle(currentData);
+            paintPool();
+            log('shuffle (hotkey)');
+          }
+        }
+        if (e.key === 'Enter'){
+          e.preventDefault();
+          start();
+        }
+        if (k === 't'){
+          e.preventDefault();
+          document.getElementById('themeSwitch')?.click();
+        }
+      });
+
+      // Thème clair/sombre
+      const themeSwitch = document.getElementById('themeSwitch');
+      themeSwitch?.addEventListener('change', () => {
+        const root = document.documentElement;
+        const cur = root.getAttribute('data-theme');
+        root.setAttribute('data-theme', cur === 'light' ? 'dark' : 'light');
+        log('theme toggled → ' + (root.getAttribute('data-theme') || 'dark'));
+      });
+
+      // Initialisation
+      shuffled = shuffle(currentData);
+      paintPool();
+      log("Laboratoire d'IA initialisé - Prêt à démarrer !");
+
+      // Autotests rapides (vérifie le cœur logique sans modifier l'UI)
+      try {
+        console.assert(typeof shuffle === 'function', 'shuffle manquant');
+        const test = shuffle([1,2,3]);
+        console.assert(Array.isArray(test) && test.length === 3, 'shuffle ne retourne pas un tableau de même taille');
+        const m = (function(){ return (function(namesBackup){
+          const mapNames = datasets.animals.categoryNames; // référence attendue
+          names = mapNames; // s'assure que groupByCategory connaît les clés
+          return groupByCategory(datasets.animals.data);
+        })();})();
+        console.assert(m.domestique?.length === 3, 'groupByCategory: domestique ≠ 3');
+        console.assert(m.sauvage?.length === 3, 'groupByCategory: sauvage ≠ 3');
+        console.assert(m.aquatique?.length === 3, 'groupByCategory: aquatique ≠ 3');
+        log('✅ Autotest: fonctions de base OK', 'ok');
+      } catch(e){
+        log('❌ Autotest échoué: '+ e, 'err');
+      }
+
+      if(bootErrors.length){
+        bootErrors.forEach(e => log('[boot] '+e, 'err'));
+      }
+    });
+  </script>
+</body>
+</html>
